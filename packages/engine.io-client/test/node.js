@@ -270,6 +270,31 @@ describe("node.js", () => {
     });
   });
 
+  it("should close the connection when closed before the server answers the handshake (ws)", (done) => {
+    const httpServer = createServer();
+
+    httpServer.on("upgrade", (req, tcpSocket) => {
+      // the upgrade request is never answered
+      tcpSocket.on("error", () => {});
+      tcpSocket.on("close", () => {
+        expect(socket.readyState).to.eql("closed");
+        httpServer.close(done);
+      });
+      tcpSocket.on("end", () => tcpSocket.end());
+      tcpSocket.resume();
+
+      socket.close();
+    });
+
+    let socket;
+
+    httpServer.listen(0, () => {
+      socket = new Socket(`http://localhost:${httpServer.address().port}`, {
+        transports: ["websocket"],
+      });
+    });
+  });
+
   it("should not modify an array of cookies in the extraHeaders option", (done) => {
     const extraHeaders = { cookie: ["foo=bar"] };
     const socket = new Socket("http://localhost:3000", {
