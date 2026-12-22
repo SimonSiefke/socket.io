@@ -1048,7 +1048,8 @@ export class Socket extends Emitter<
         });
       } else if (this.upgrading) {
         waitForUpgrade();
-      } else if (wasOpening) {
+      } else if (wasOpening && "websocket" !== this.transport?.name) {
+        // a WebSocket is closed right away, as closing the connection is enough to notify the server
         debug("deferring close until handshake completes");
       } else {
         this._doClose();
